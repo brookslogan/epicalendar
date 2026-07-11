@@ -56,7 +56,7 @@ two different years (try feeding through a disambiguating function such as
 
 These functions are all vectorized in such a way that the output should have
 a \code{\link[vctrs:vec_size]{vctrs::vec_size()}} equal to that of \code{obj} if it's the only argument, or
-the \code{\link[vctrs:vec_size]{vctrs::vec_size_common()}} of all arguments if there are multiple. For
+the \code{\link[vctrs:vec_size_common]{vctrs::vec_size_common()}} of all arguments if there are multiple. For
 brevity, the descriptions below will describe their operation on length-1
 arguments.
 }
@@ -70,7 +70,7 @@ any year has a \code{yday0_of} of 0)
 
 \item \code{yday1_of()}: For the uniquely-associated date, the 1-indexed number of
 days it is from the start of the containing year (e.g., January 1 of any
-year has a \code{yday1_of} of 1); this matches \code{\link[lubridate:day]{lubridate::yday()}}
+year has a \code{yday1_of} of 1); this matches \code{\link[lubridate:yday]{lubridate::yday()}}
 
 \item \code{mon0_of()}: For the uniquely-associated month, the 0-indexed number
 of months it is from the start of the containing year (e.g., January of any
@@ -95,7 +95,7 @@ Sunday of any week has a \code{wday0_of} of 0); this matches \verb{$wday} of \co
 
 \item \code{wday1_of()}: For the uniquely-associated date, the 1-indexed number of
 days it is from the start of the containing Sunday-to-Saturday week (e.g.,
-Sunday of any week has a \code{wday1_of} of 1); this matches \code{\link[lubridate:day]{lubridate::wday()}}
+Sunday of any week has a \code{wday1_of} of 1); this matches \code{\link[lubridate:wday]{lubridate::wday()}}
 
 \item \code{wday7_of()}: For the uniquely-associated date, the "7-indexed" number
 of days it is from the start of the containing Sunday-to-Saturday week
