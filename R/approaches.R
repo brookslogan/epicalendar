@@ -191,6 +191,31 @@ setMethod("+", c(e1 = "difftime", e2 = "s4only_contains"), function(e1, e2) {
 
 #' @export
 s4only_slot <- setClass("s4only_slot", slots = c(dat = "numeric"))
+# XXX vs. rigid integer / double?
+
+s4only_slot_template <- s4only_slot()
+
+s4only_slot_fast1 <- function(x) {
+  stopifnot(is.integer(x))
+  slot(s4only_slot_template, "dat", FALSE) <- x
+  s4only_slot_template
+}
+
+s4only_slot_fast2 <- function(x) {
+  stopifnot(is.integer(x))
+  `slot<-`(s4only_slot_template, "dat", FALSE, value = x)
+}
+
+s4only_slot_fast3 <- function(x) {
+  stopifnot(is.integer(x))
+  attr(s4only_slot_template, "dat") <- x
+  s4only_slot_template
+}
+
+s4only_slot_fast4 <- function(x) {
+  stopifnot(is.integer(x))
+  `attr<-`(s4only_slot_template, "dat", value = x)
+}
 
 #' @export
 setMethod("initialize", "s4only_slot", function(.Object, dat, ...) {
@@ -707,38 +732,46 @@ get_value.s3s4_oldclass5 <- function(x) `attr<-`(unclass(asS4(x, FALSE, FALSE)),
 
 dat <- 1:100 + 1L
 
-# bench::mark(
-#   s3only_simple(dat),
-#   s3only_choose(dat),
-#   s3only_wrapped(dat),
-#   s4only_contains(dat),
-#   s4only_slot(dat = dat),
-#   s3s4_oldclass(dat),
-#   s3s4_contains(s3s4_oldclass(dat)), # in reality we'd have even more overhead wrapping this in a convenient constructor function
-#   s3s4_oldclass2(dat),
-#   s3s4_oldclass3(dat),
-#   s3s4_wrapped_oldclass4(dat),
-#   s3s4_oldclass5(dat),
-#   check = FALSE,
-#   min_iterations = 5e4,
-#   max_iterations = 1e7
-# )
+bench::mark(
+  s3only_simple(dat),
+  s3only_choose(dat),
+  s3only_wrapped(dat),
+  s4only_contains(dat),
+  s4only_slot(dat = dat),
+  s4only_slot_fast1(dat),
+  s4only_slot_fast2(dat),
+  s4only_slot_fast3(dat),
+  s4only_slot_fast4(dat),
+  s3s4_oldclass(dat),
+  s3s4_contains(s3s4_oldclass(dat)), # in reality we'd have even more overhead wrapping this in a convenient constructor function
+  s3s4_oldclass2(dat),
+  s3s4_oldclass3(dat),
+  s3s4_wrapped_oldclass4(dat),
+  s3s4_oldclass5(dat),
+  check = FALSE,
+  min_iterations = 5e4,
+  max_iterations = 1e7
+)
 
-#> # A tibble: 11 × 13
-#>    expression               min  median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time result memory
-#>    <bch:expr>           <bch:t> <bch:t>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm> <list> <list>
-#>  1 s3only_simple(dat)    5.03µs  5.45µs   176951.        NA    10.4  85454     5   482.93ms <NULL> <NULL>
-#>  2 s3only_choose(dat)    4.89µs  5.41µs   172684.        NA    10.4  83227     5   481.96ms <NULL> <NULL>
-#>  3 s3only_wrapped(dat)   5.61µs  6.19µs   156581.        NA    10.5  74655     5   476.78ms <NULL> <NULL>
-#>  4 s4only_contains(dat) 72.51µs 77.19µs    12488.        NA     9.75 49961    39         4s <NULL> <NULL>
-#>  5 s4only_slot(dat = d… 18.54µs 19.67µs    49683.        NA    10.9  49989    11      1.01s <NULL> <NULL>
-#>  6 s3s4_oldclass(dat)    4.87µs  5.28µs   183163.        NA     8.38 87380     4   477.06ms <NULL> <NULL>
-#>  7 s3s4_contains(s3s4_… 65.67µs 69.81µs    13862.        NA     9.71 49965    35       3.6s <NULL> <NULL>
-#>  8 s3s4_oldclass2(dat)   5.88µs   6.5µs   144766.        NA     9.79 59121     4   408.39ms <NULL> <NULL>
-#>  9 s3s4_oldclass3(dat)   5.91µs  6.44µs   148891.        NA     7.26 61527     3   413.24ms <NULL> <NULL>
-#> 10 s3s4_wrapped_oldcla…  6.62µs  7.15µs   133895.        NA     9.79 54727     4   408.73ms <NULL> <NULL>
-#> 11 s3s4_oldclass5(dat)    6.4µs  7.51µs   117591.        NA     9.41 49996     4   425.17ms <NULL> <NULL>
-#> # ℹ 2 more variables: time <list>, gc <list>
+#> # A tibble: 15 × 13
+#>    expression          min  median `itr/sec` mem_alloc `gc/sec`  n_itr  n_gc total_time result
+#>    <bch:expr>      <bch:t> <bch:t>     <dbl> <bch:byt>    <dbl>  <int> <dbl>   <bch:tm> <list>
+#>  1 s3only_simple(…  4.91µs  5.38µs   177161.        NA     18.4  77042     8   434.87ms <NULL>
+#>  2 s3only_choose(…  4.78µs  5.22µs   185587.        NA     16.0  81422     7   438.73ms <NULL>
+#>  3 s3only_wrapped…  5.59µs  6.07µs   158223.        NA     18.1  69764     8   440.92ms <NULL>
+#>  4 s4only_contain… 71.55µs 75.61µs    12843.        NA     18.0  49930    70      3.89s <NULL>
+#>  5 s4only_slot(da… 17.98µs 19.08µs    51154.        NA     19.4  49981    19   977.08ms <NULL>
+#>  6 s4only_slot_fa…  4.07µs  4.46µs   212388.        NA     25.5  91737    11   431.93ms <NULL>
+#>  7 s4only_slot_fa…   3.4µs  3.76µs   250494.        NA     23.0 108689    10    433.9ms <NULL>
+#>  8 s4only_slot_fa…  3.24µs   3.6µs   261195.        NA     25.4 113245    11   433.56ms <NULL>
+#>  9 s4only_slot_fa…  2.76µs  3.08µs   310608.        NA     27.8 134316    12   432.43ms <NULL>
+#> 10 s3s4_oldclass(…  4.78µs   5.2µs   186514.        NA     18.9  88944     9   476.88ms <NULL>
+#> 11 s3s4_contains(… 65.49µs 68.93µs    14093.        NA     17.8  49937    63      3.54s <NULL>
+#> 12 s3s4_oldclass2…  5.51µs  5.93µs   164247.        NA     20.7  79300    10   482.81ms <NULL>
+#> 13 s3s4_oldclass3…  5.57µs  6.04µs   161275.        NA     18.7  77700     9   481.79ms <NULL>
+#> 14 s3s4_wrapped_o…   6.3µs  6.87µs   141533.        NA     18.6  68529     9   484.19ms <NULL>
+#> 15 s3s4_oldclass5…  6.05µs  6.93µs   140530.        NA     18.1  62011     8   441.26ms <NULL>
+#> # ℹ 3 more variables: memory <list>, time <list>, gc <list>
 
 # my_s3only_simple <- s3only_simple(dat)
 # my_s3only_choose <- s3only_choose(dat)
