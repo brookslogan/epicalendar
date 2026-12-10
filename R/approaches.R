@@ -193,7 +193,7 @@ setMethod("+", c(e1 = "difftime", e2 = "s4only_contains"), function(e1, e2) {
 s4only_slot <- setClass("s4only_slot", slots = c(dat = "numeric"))
 # XXX vs. rigid integer / double?
 
-s4only_slot_template <- s4only_slot()
+s4only_slot_template <- s4only_slot(dat = integer())
 
 s4only_slot_fast1 <- function(x) {
   stopifnot(is.integer(x))
