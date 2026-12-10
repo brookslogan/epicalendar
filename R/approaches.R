@@ -179,7 +179,7 @@ vec_arith.s3s4_oldclass.integer <- function(op, x, y, ...) {
     op,
     # XXX some fix may have made it possible to use @.Data here
     "+" = new_vctr(unclass(x) + 7L*y, class = "s3s4_oldclass"),
-    "-" = new_vctr(unclass(x) - y, class = "s3s4_oldclass"),
+    "-" = new_vctr(unclass(x) - 7L*y, class = "s3s4_oldclass"),
     stop_incompatible_op(op, x, y)
   )
 }
