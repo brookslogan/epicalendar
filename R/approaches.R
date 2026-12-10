@@ -37,6 +37,78 @@ vec_arith.s3only_simple.default <- function(op, x, y, ...) {
 
 
 #' @export
+s3only_choose <- function(x) {
+  new_vctr(x, class = "s3only_choose")
+}
+
+#' @method vec_arith s3only_choose
+#' @export
+#' @export vec_arith.s3only_choose
+vec_arith.s3only_choose <- function(op, x, y, ...) {
+  UseMethod("vec_arith.s3only_choose", y)
+}
+
+#' @method vec_arith.s3only_choose default
+#' @export
+vec_arith.s3only_choose.default <- function(op, x, y, ...) {
+  stop_incompatible_op(op, x, y)
+}
+
+#' @method vec_arith.s3only_choose integer
+#' @export
+vec_arith.s3only_choose.integer <- function(op, x, y, ...) {
+  # FIXME probably not a good idea.  should require difftime or
+  # "nintervals" sort of object, not just untagged integer
+  switch(
+    op,
+    "+" = new_vctr(unclass(x) + 7L*y, class = "s3only_choose"),
+    "-" = new_vctr(unclass(x) - 7L*y, class = "s3only_choose"),
+    stop_incompatible_op(op, x, y)
+  )
+}
+
+#' @method vec_arith.s3only_choose difftime
+#' @export
+vec_arith.s3only_choose.difftime <- function(op, x, y, ...) {
+  y <- vctrs::vec_cast(as.numeric(y, units = "weeks"), integer())
+  switch(
+    op,
+    "+" = new_vctr(unclass(x) + 7L*y, class = "s3only_choose"),
+    "-" = new_vctr(unclass(x) - 7L*y, class = "s3only_choose"),
+    stop_incompatible_op(op, x, y)
+  )
+}
+
+# FIXME this @method roxygen isn't finding the vctrs generic
+# #' @method vec_arith.difftime s3only_choose
+#' @export
+vec_arith.difftime.s3only_choose <- function(op, x, y, ...) {
+  vec_arith(op, y, x, ...)
+}
+
+#' @export
+vec_arith.s3only_choose.default <- function(op, x, y, ...) {
+  stop_incompatible_op(op, x, y)
+}
+
+#' @export
+chooseOpsMethod.s3only_choose <- function(x, y, mx, my, cl, rev) {
+  if (inherits(y, "difftime")) TRUE
+  else NextMethod()
+}
+
+# GOOD:
+# s3only_choose(1:5) + 5L
+# vec_arith("+", s3only_choose(1:5), as.difftime(5, units = "secs"))
+# s3only_choose(1:5) + as.difftime(5, units = "secs")
+# s3only_choose(1:5) + as.difftime(5, units = "weeks")
+# as.difftime(5, units = "secs") + s3only_choose(1:5)
+# as.difftime(5, units = "weeks") + s3only_choose(1:5)
+
+
+
+
+#' @export
 s3only_wrapped <- function(x) {
   new_vctr(list(x), class = "s3only_wrapped")
 }
@@ -601,6 +673,9 @@ get_value <- function(x) UseMethod("get_value")
 get_value.s3only_simple <- function(x) unclass(x)
 
 #' @export
+get_value.s3only_choose <- function(x) unclass(x)
+
+#' @export
 get_value.s3only_wrapped <- function(x) unclass(x)[[1L]]
 
 #' @export
@@ -634,6 +709,7 @@ dat <- 1:100 + 1L
 
 # bench::mark(
 #   s3only_simple(dat),
+#   s3only_choose(dat),
 #   s3only_wrapped(dat),
 #   s4only_contains(dat),
 #   s4only_slot(dat = dat),
@@ -648,33 +724,37 @@ dat <- 1:100 + 1L
 #   max_iterations = 1e7
 # )
 
-#> # A tibble: 10 × 13
-#>    expression       min  median `itr/sec` mem_alloc `gc/sec`  n_itr  n_gc total_time result memory time       gc
-#>    <bch:expr>   <bch:t> <bch:t>     <dbl> <bch:byt>    <dbl>  <int> <dbl>   <bch:tm> <list> <list> <list>     <list>
-#>  1 s3only_simp…  4.28µs  4.61µs   214976.        NA     12.4 103924     6   483.42ms <NULL> <NULL> <bench_tm> <tibble>
-#>  2 s3only_wrap…  4.77µs  5.12µs   191235.        NA     14.7  91220     7      477ms <NULL> <NULL> <bench_tm> <tibble>
-#>  3 s4only_cont… 60.85µs 64.19µs    15450.        NA     14.5  49953    47      3.23s <NULL> <NULL> <bench_tm> <tibble>
-#>  4 s4only_slot… 15.82µs 16.83µs    58894.        NA     14.1  49988    12   848.78ms <NULL> <NULL> <bench_tm> <tibble>
-#>  5 s3s4_oldcla…  4.19µs  4.54µs   216598.        NA     14.5 104412     7   482.06ms <NULL> <NULL> <bench_tm> <tibble>
-#>  6 s3s4_contai…  56.2µs 58.92µs    16864.        NA     13.8  49959    41      2.96s <NULL> <NULL> <bench_tm> <tibble>
-#>  7 s3s4_oldcla…  4.83µs  5.24µs   187757.        NA     14.5  90538     7   482.21ms <NULL> <NULL> <bench_tm> <tibble>
-#>  8 s3s4_oldcla…  4.84µs  5.34µs   184467.        NA     14.5  88906     7   481.96ms <NULL> <NULL> <bench_tm> <tibble>
-#>  9 s3s4_wrappe…  5.45µs  5.87µs   167510.        NA     12.5  80415     6   480.06ms <NULL> <NULL> <bench_tm> <tibble>
-#> 10 s3s4_oldcla…  5.26µs  5.68µs   173757.        NA     14.5  83842     7   482.53ms <NULL> <NULL> <bench_tm> <tibble>
+#> # A tibble: 11 × 13
+#>    expression               min  median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time result memory
+#>    <bch:expr>           <bch:t> <bch:t>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm> <list> <list>
+#>  1 s3only_simple(dat)    5.03µs  5.45µs   176951.        NA    10.4  85454     5   482.93ms <NULL> <NULL>
+#>  2 s3only_choose(dat)    4.89µs  5.41µs   172684.        NA    10.4  83227     5   481.96ms <NULL> <NULL>
+#>  3 s3only_wrapped(dat)   5.61µs  6.19µs   156581.        NA    10.5  74655     5   476.78ms <NULL> <NULL>
+#>  4 s4only_contains(dat) 72.51µs 77.19µs    12488.        NA     9.75 49961    39         4s <NULL> <NULL>
+#>  5 s4only_slot(dat = d… 18.54µs 19.67µs    49683.        NA    10.9  49989    11      1.01s <NULL> <NULL>
+#>  6 s3s4_oldclass(dat)    4.87µs  5.28µs   183163.        NA     8.38 87380     4   477.06ms <NULL> <NULL>
+#>  7 s3s4_contains(s3s4_… 65.67µs 69.81µs    13862.        NA     9.71 49965    35       3.6s <NULL> <NULL>
+#>  8 s3s4_oldclass2(dat)   5.88µs   6.5µs   144766.        NA     9.79 59121     4   408.39ms <NULL> <NULL>
+#>  9 s3s4_oldclass3(dat)   5.91µs  6.44µs   148891.        NA     7.26 61527     3   413.24ms <NULL> <NULL>
+#> 10 s3s4_wrapped_oldcla…  6.62µs  7.15µs   133895.        NA     9.79 54727     4   408.73ms <NULL> <NULL>
+#> 11 s3s4_oldclass5(dat)    6.4µs  7.51µs   117591.        NA     9.41 49996     4   425.17ms <NULL> <NULL>
+#> # ℹ 2 more variables: time <list>, gc <list>
 
-my_s3only_simple <- s3only_simple(dat)
-my_s3only_wrapped <- s3only_wrapped(dat)
-my_s4only_contains <- s4only_contains(dat)
-my_s4only_slot <- s4only_slot(dat = dat)
-my_s3s4_oldclass <- s3s4_oldclass(dat)
-my_s3s4_contains <- s3s4_contains(s3s4_oldclass(dat))
-my_s3s4_oldclass2 <- s3s4_oldclass2(dat)
-my_s3s4_oldclass3 <- s3s4_oldclass3(dat)
-my_s3s4_wrapped_oldclass4 <- s3s4_wrapped_oldclass4(dat)
-my_s3s4_oldclass5 <- s3s4_oldclass5(dat)
+# my_s3only_simple <- s3only_simple(dat)
+# my_s3only_choose <- s3only_choose(dat)
+# my_s3only_wrapped <- s3only_wrapped(dat)
+# my_s4only_contains <- s4only_contains(dat)
+# my_s4only_slot <- s4only_slot(dat = dat)
+# my_s3s4_oldclass <- s3s4_oldclass(dat)
+# my_s3s4_contains <- s3s4_contains(s3s4_oldclass(dat))
+# my_s3s4_oldclass2 <- s3s4_oldclass2(dat)
+# my_s3s4_oldclass3 <- s3s4_oldclass3(dat)
+# my_s3s4_wrapped_oldclass4 <- s3s4_wrapped_oldclass4(dat)
+# my_s3s4_oldclass5 <- s3s4_oldclass5(dat)
 
 # bench::mark(
 #   my_s3only_simple |> get_value(),
+#   my_s3only_choose |> get_value(),
 #   my_s3only_wrapped |> get_value(),
 #   my_s4only_contains |> get_value(),
 #   my_s4only_slot |> get_value(),
@@ -688,22 +768,25 @@ my_s3s4_oldclass5 <- s3s4_oldclass5(dat)
 #   max_iterations = 1e7
 # )
 
-#> # A tibble: 10 × 13
-#>    expression        min median `itr/sec` mem_alloc `gc/sec`  n_itr  n_gc total_time result memory time       gc
-#>    <bch:expr>     <bch:> <bch:>     <dbl> <bch:byt>    <dbl>  <int> <dbl>   <bch:tm> <list> <list> <list>     <list>
-#>  1 get_value(my_… 1.17µs 1.27µs   757625.        NA     19.1 356358     9      470ms <int>  <NULL> <bench_tm> <tibble>
-#>  2 get_value(my_… 1.28µs 1.38µs   702675.        NA     19.3 291400     8      415ms <int>  <NULL> <bench_tm> <tibble>
-#>  3 get_value(my_… 5.53µs 5.88µs   168144.        NA     13.5  99992     8      595ms <int>  <NULL> <bench_tm> <tibble>
-#>  4 get_value(my_… 1.07µs 1.15µs   854082.        NA     17.1 400018     8      468ms <int>  <NULL> <bench_tm> <tibble>
-#>  5 get_value(my_… 1.18µs 1.27µs   756355.        NA     19.1 356567     9      471ms <int>  <NULL> <bench_tm> <tibble>
-#>  6 get_value(my_… 2.02µs 2.19µs   442249.        NA     16.8 211181     8      478ms <int>  <NULL> <bench_tm> <tibble>
-#>  7 get_value(my_… 1.71µs 1.88µs   512300.        NA     19.0 242559     9      473ms <int>  <NULL> <bench_tm> <tibble>
-#>  8 get_value(my_… 1.25µs 1.34µs   712642.        NA     16.9 337348     8      473ms <int>  <NULL> <bench_tm> <tibble>
-#>  9 get_value(my_… 3.95µs  4.3µs   227932.        NA     14.5 109712     7      481ms <int>  <NULL> <bench_tm> <tibble>
-#> 10 get_value(my_… 2.14µs 2.37µs   408623.        NA     19.1 192471     9      471ms <int>  <NULL> <bench_tm> <tibble>
+#> # A tibble: 11 × 13
+#>    expression    min median `itr/sec` mem_alloc `gc/sec`  n_itr  n_gc total_time result memory time
+#>    <bch:expr> <bch:> <bch:>     <dbl> <bch:byt>    <dbl>  <int> <dbl>   <bch:tm> <list> <list> <list>
+#>  1 get_value…  1.4µs 1.54µs   606332.        NA    15.3  238122     6      393ms <int>  <NULL> <bench_tm>
+#>  2 get_value…  1.4µs 1.54µs   601452.        NA    12.6  239562     5      398ms <int>  <NULL> <bench_tm>
+#>  3 get_value… 1.54µs 1.72µs   543360.        NA     9.97 217914     4      401ms <int>  <NULL> <bench_tm>
+#>  4 get_value… 6.59µs 7.21µs   134237.        NA    10.7   99992     8      745ms <int>  <NULL> <bench_tm>
+#>  5 get_value… 1.26µs 1.38µs   684388.        NA    12.5  273113     5      399ms <int>  <NULL> <bench_tm>
+#>  6 get_value… 1.35µs 1.48µs   650480.        NA    15.8  287564     7      442ms <int>  <NULL> <bench_tm>
+#>  7 get_value… 2.29µs 2.55µs   372607.        NA    14.8  175996     7      472ms <int>  <NULL> <bench_tm>
+#>  8 get_value… 2.05µs 2.31µs   414859.        NA    12.9  193636     6      467ms <int>  <NULL> <bench_tm>
+#>  9 get_value… 1.43µs 1.57µs   608150.        NA    12.5  242901     5      399ms <int>  <NULL> <bench_tm>
+#> 10 get_value… 4.63µs 5.19µs   185160.        NA     9.26  99995     5      540ms <int>  <NULL> <bench_tm>
+#> 11 get_value… 2.58µs 2.87µs   333905.        NA    15.1  132874     6      398ms <int>  <NULL> <bench_tm>
+#> # ℹ 1 more variable: gc <list>
 
 # bench::mark(
 #   my_s3only_simple + 2L,
+#   my_s3only_choose + 2L,
 #   my_s3only_wrapped + 2L,
 #   my_s4only_contains + 2L,
 #   my_s4only_slot + 2L,
@@ -718,19 +801,21 @@ my_s3s4_oldclass5 <- s3s4_oldclass5(dat)
 #   max_iterations = 1e7
 # )
 
-#> # A tibble: 10 × 13
-#>    expression        min  median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time result memory time       gc
-#>    <bch:expr>    <bch:t> <bch:t>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm> <list> <list> <list>     <list>
-#>  1 my_s3only_si… 10.81µs 11.78µs    82600.        NA     12.4 99985    15      1.21s <NULL> <NULL> <bench_tm> <tibble>
-#>  2 my_s3only_wr… 11.94µs  12.8µs    77447.        NA     12.4 99984    16      1.29s <NULL> <NULL> <bench_tm> <tibble>
-#>  3 my_s4only_co… 74.83µs 78.44µs    12623.        NA     12.3 99903    97      7.91s <NULL> <NULL> <bench_tm> <tibble>
-#>  4 my_s4only_sl… 12.73µs 13.71µs    72144.        NA     13.7 99981    19      1.39s <NULL> <NULL> <bench_tm> <tibble>
-#>  5 my_s3s4_oldc…  10.8µs 11.55µs    85699.        NA     12.9 99985    15      1.17s <NULL> <NULL> <bench_tm> <tibble>
-#>  6 my_s3s4_cont… 89.34µs 96.55µs    10242.        NA     13.7 99866   134      9.75s <NULL> <NULL> <bench_tm> <tibble>
-#>  7 my_s3s4_oldc…   8.6µs  9.26µs   105493.        NA     14.8 99986    14   947.79ms <NULL> <NULL> <bench_tm> <tibble>
-#>  8 my_s3s4_oldc…  7.98µs  8.48µs   116858.        NA     14.0 99988    12   855.64ms <NULL> <NULL> <bench_tm> <tibble>
-#>  9 my_s3s4_wrap…     9µs   9.7µs   102035.        NA     14.3 99986    14   979.91ms <NULL> <NULL> <bench_tm> <tibble>
-#> 10 my_s3s4_oldc…  9.29µs 10.08µs    98148.        NA     13.7 99986    14      1.02s <NULL> <NULL> <bench_tm> <tibble>
+#>    expression               min  median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time result memory
+#>    <bch:expr>          <bch:tm> <bch:t>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm> <list> <list>
+#>  1 my_s3only_simple +…  13.32µs  14.2µs    68845.        NA     8.95 99987    13      1.45s <NULL> <NULL>
+#>  2 my_s3only_choose +…  13.08µs  14.1µs    68974.        NA     8.97 99987    13      1.45s <NULL> <NULL>
+#>  3 my_s3only_wrapped …  14.08µs  15.3µs    63200.        NA     8.85 99986    14      1.58s <NULL> <NULL>
+#>  4 my_s4only_contains…  96.32µs 102.8µs     9286.        NA     8.83 99905    95     10.76s <NULL> <NULL>
+#>  5 my_s4only_slot + 2L  15.43µs  16.9µs    53707.        NA     9.13 99983    17      1.86s <NULL> <NULL>
+#>  6 my_s3s4_oldclass +…  13.04µs  14.3µs    61025.        NA     7.93 99987    13      1.64s <NULL> <NULL>
+#>  7 my_s3s4_contains +… 108.83µs 116.1µs     8232.        NA     9.56 99884   116     12.13s <NULL> <NULL>
+#>  8 my_s3s4_oldclass2 …   10.4µs  11.2µs    87793.        NA    10.5  99988    12      1.14s <NULL> <NULL>
+#>  9 my_s3s4_oldclass3 …   9.64µs  10.5µs    93348.        NA     9.34 99990    10      1.07s <NULL> <NULL>
+#> 10 my_s3s4_wrapped_ol…   10.6µs  11.3µs    86808.        NA    10.4  99988    12      1.15s <NULL> <NULL>
+#> 11 my_s3s4_oldclass5 …  11.34µs  12.1µs    80515.        NA    10.5  99987    13      1.24s <NULL> <NULL>
+#> # ℹ 2 more variables: time <list>, gc <list>
+
 
 # FIXME note that approaches with the S4 flag set will automatically inherit
 # some behaviors for obj + integer and obj + double. In certain cases, they may
@@ -743,6 +828,7 @@ my_s3s4_oldclass5 <- s3s4_oldclass5(dat)
 # operation defaults are used.
 
 # my_s3only_simple + 2
+# my_s3only_choose + 2
 # my_s3only_wrapped + 2
 # my_s4only_contains + 2 # no error by default
 # my_s4only_slot + 2 # nonideal error message by default
@@ -753,6 +839,7 @@ my_s3s4_oldclass5 <- s3s4_oldclass5(dat)
 
 # bench::mark(
 #   get_value(s3only_simple(1:1000) + 2L),
+#   get_value(s3only_choose(1:1000) + 2L),
 #   get_value(s3only_wrapped(1:1000) + 2L),
 #   get_value(s4only_contains(1:1000) + 2L),
 #   get_value(s4only_slot(dat = 1:1000) + 2L),
@@ -766,21 +853,24 @@ my_s3s4_oldclass5 <- s3s4_oldclass5(dat)
 #   max_iterations = 1e7
 # )
 
-#> # A tibble: 10 × 13
-#>    expression        min  median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time result memory time       gc
-#>    <bch:expr>    <bch:t> <bch:t>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm> <list> <list> <list>     <list>
-#>  1 get_value(s3…  19.1µs  20.4µs    48061.        NA     11.5 99976    24      2.08s <int>  <NULL> <bench_tm> <tibble>
-#>  2 get_value(s3…  21.4µs  22.7µs    43738.        NA     11.4 99974    26      2.29s <int>  <NULL> <bench_tm> <tibble>
-#>  3 get_value(s4… 165.2µs 172.8µs     5748.        NA     11.5 99801   199     17.36s <int>  <NULL> <bench_tm> <tibble>
-#>  4 get_value(s4…  33.3µs  35.4µs    27711.        NA     13.0 99953    47      3.61s <int>  <NULL> <bench_tm> <tibble>
-#>  5 get_value(s3…  18.9µs  20.2µs    48989.        NA     11.8 99976    24      2.04s <int>  <NULL> <bench_tm> <tibble>
-#>  6 get_value(s3… 157.5µs 167.9µs     5910.        NA     13.1 99779   221     16.88s <int>  <NULL> <bench_tm> <tibble>
-#>  7 get_value(s3…  17.2µs  19.1µs    51942.        NA     13.0 99975    25      1.93s <int>  <NULL> <bench_tm> <tibble>
-#>  8 get_value(s3…  16.6µs  18.2µs    54454.        NA     12.5 99977    23      1.84s <int>  <NULL> <bench_tm> <tibble>
-#>  9 get_value(s3…  21.8µs  23.7µs    41769.        NA     12.1 99971    29      2.39s <int>  <NULL> <bench_tm> <tibble>
-#> 10 get_value(s3…  19.4µs    21µs    47004.        NA     13.2 99972    28      2.13s <int>  <NULL> <bench_tm> <tibble>
+#> # A tibble: 11 × 13
+#>    expression               min  median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time result memory
+#>    <bch:expr>           <bch:t> <bch:t>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm> <list> <list>
+#>  1 get_value(s3only_si…  22.3µs  24.4µs    38960.        NA     8.18 99979    21      2.57s <int>  <NULL>
+#>  2 get_value(s3only_ch…  22.7µs  24.4µs    37871.        NA     8.33 99978    22      2.64s <int>  <NULL>
+#>  3 get_value(s3only_wr…  24.9µs  26.9µs    33363.        NA     8.01 99976    24         3s <int>  <NULL>
+#>  4 get_value(s4only_co… 204.8µs 223.3µs     4108.        NA     7.49 99818   182      24.3s <int>  <NULL>
+#>  5 get_value(s4only_sl…  39.2µs  43.6µs    19614.        NA     8.24 99958    42       5.1s <int>  <NULL>
+#>  6 get_value(s3s4_oldc…  22.6µs  24.6µs    38879.        NA     8.56 99978    22      2.57s <int>  <NULL>
+#>  7 get_value(s3s4_cont… 190.1µs 203.3µs     4767.        NA     9.17 99808   192     20.94s <int>  <NULL>
+#>  8 get_value(s3s4_oldc…  21.8µs    24µs    36123.        NA     7.95 99978    22      2.77s <int>  <NULL>
+#>  9 get_value(s3s4_oldc…  20.6µs  22.4µs    39424.        NA     7.89 99980    20      2.54s <int>  <NULL>
+#> 10 get_value(s3s4_wrap…  27.5µs  29.8µs    29195.        NA     7.30 99975    25      3.42s <int>  <NULL>
+#> 11 get_value(s3s4_oldc…  23.7µs  26.2µs    33869.        NA     8.13 99976    24      2.95s <int>  <NULL>
+#> # ℹ 2 more variables: time <list>, gc <list>
 
 # my_s3only_simple + as.difftime(2, units = "secs")
+# my_s3only_choose + as.difftime(2, units = "secs")
 # my_s3only_wrapped + as.difftime(2, units = "secs")
 # my_s4only_contains + as.difftime(2, units = "secs")
 # my_s4only_slot + as.difftime(2, units = "secs")
