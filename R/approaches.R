@@ -730,28 +730,28 @@ get_value.s3s4_oldclass5 <- function(x) `attr<-`(unclass(asS4(x, FALSE, FALSE)),
 
 
 
-dat <- 1:100 + 1L
+# dat <- 1:100 + 1L
 
-bench::mark(
-  s3only_simple(dat),
-  s3only_choose(dat),
-  s3only_wrapped(dat),
-  s4only_contains(dat),
-  s4only_slot(dat = dat),
-  s4only_slot_fast1(dat),
-  s4only_slot_fast2(dat),
-  s4only_slot_fast3(dat),
-  s4only_slot_fast4(dat),
-  s3s4_oldclass(dat),
-  s3s4_contains(s3s4_oldclass(dat)), # in reality we'd have even more overhead wrapping this in a convenient constructor function
-  s3s4_oldclass2(dat),
-  s3s4_oldclass3(dat),
-  s3s4_wrapped_oldclass4(dat),
-  s3s4_oldclass5(dat),
-  check = FALSE,
-  min_iterations = 5e4,
-  max_iterations = 1e7
-)
+# bench::mark(
+#   s3only_simple(dat),
+#   s3only_choose(dat),
+#   s3only_wrapped(dat),
+#   s4only_contains(dat),
+#   s4only_slot(dat = dat),
+#   s4only_slot_fast1(dat),
+#   s4only_slot_fast2(dat),
+#   s4only_slot_fast3(dat),
+#   s4only_slot_fast4(dat),
+#   s3s4_oldclass(dat),
+#   s3s4_contains(s3s4_oldclass(dat)), # in reality we'd have even more overhead wrapping this in a convenient constructor function
+#   s3s4_oldclass2(dat),
+#   s3s4_oldclass3(dat),
+#   s3s4_wrapped_oldclass4(dat),
+#   s3s4_oldclass5(dat),
+#   check = FALSE,
+#   min_iterations = 5e4,
+#   max_iterations = 1e7
+# )
 
 #> # A tibble: 15 × 13
 #>    expression          min  median `itr/sec` mem_alloc `gc/sec`  n_itr  n_gc total_time result
